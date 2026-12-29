@@ -1,0 +1,111 @@
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import text
+
+from app.core.config import settings
+from app.core.database import engine
+from app.integrations.ollama_client import check_ollama, generate_response
+
+
+app = FastAPI(
+    title=settings.APP_NAME,
+    description="Employee Lifecycle and IT Access Automation Platform",
+    version="0.1.0",
+    debug=settings.DEBUG,
+)
+
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[settings.FRONTEND_URL],
+    allow_credentials=True,
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+    allow_headers=["Authorization", "Content-Type"],
+)
+
+
+@app.get("/")
+def root():
+
+    return {
+        "application": settings.APP_NAME,
+        "status": "running",
+        "version": "0.1.0",
+    }
+
+
+@app.get("/api/v1/health")
+def health():
+
+    return {
+        "status": "healthy",
+        "application": settings.APP_NAME,
+    }
+
+
+@app.get("/api/v1/health/database")
+def database_health():
+
+    try:
+        with engine.connect() as connection:
+            connection.execute(text("SELECT 1"))
+
+        return {
+            "status": "connected",
+            "database": "PostgreSQL",
+        }
+
+    except Exception as exc:
+
+        raise HTTPException(
+            status_code=503,
+            detail="Database connection failed",
+        ) from exc
+
+
+@app.get("/api/v1/health/ai")
+async def ai_health():
+
+    try:
+        result = await check_ollama()
+
+        if not result["model_available"]:
+            raise HTTPException(
+                status_code=503,
+                detail="Configured AI model is unavailable",
+            )
+
+        return result
+
+    except HTTPException:
+        raise
+
+    except Exception as exc:
+
+        raise HTTPException(
+            status_code=503,
+            detail="AI service unavailable",
+        ) from exc
+
+
+@app.post("/api/v1/ai/test")
+async def test_ai():
+
+    try:
+        response = await generate_response(
+            "Explain employee onboarding in three simple steps."
+        )
+
+        return {
+            "status": "success",
+            "model": settings.OLLAMA_MODEL,
+            "response": response,
+        }
+
+    except Exception as exc:
+
+        raise HTTPException(
+            status_code=503,
+            detail="AI generation failed",
+        ) from exc
