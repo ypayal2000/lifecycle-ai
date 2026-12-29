@@ -115,3 +115,8 @@ class Employee(Base):
         cascade="all, delete-orphan",
         order_by="EmployeeLifecycleEvent.occurred_at",
     )
+
+    onboarding_request: Mapped["OnboardingRequest | None"] = relationship(
+        back_populates="employee",
+        uselist=False,
+    )

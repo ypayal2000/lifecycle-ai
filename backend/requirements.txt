@@ -9,3 +9,7 @@ pydantic-settings
 python-dotenv
 httpx
 pytest
+email-validator
+pwdlib[argon2]
+PyJWT
+python-multipart

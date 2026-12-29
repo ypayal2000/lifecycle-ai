@@ -14,6 +14,7 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = "qwen2.5:3b"
 
     FRONTEND_URL: str = "http://localhost:3000"
+    INTERNAL_API_KEY: str = "oRwobm1Hj6qoLVrgzNFEmFgkSRb_clNRkYHmPzavR3ToSbzlnTB-SjDDKZViFA0g"
 
     model_config = SettingsConfigDict(
         env_file=".env",

@@ -7,6 +7,11 @@ from app.core.config import settings
 from app.core.database import engine
 from app.integrations.ollama_client import check_ollama, generate_response
 
+from app.api.v1.departments import router as departments_router
+from app.api.v1.employees import router as employees_router
+from app.api.v1.onboarding import router as onboarding_router
+from app.api.v1.internal import router as internal_router
+
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -15,6 +20,25 @@ app = FastAPI(
     debug=settings.DEBUG,
 )
 
+app.include_router(
+    departments_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    employees_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    onboarding_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    internal_router,
+    prefix="/api/v1",
+)
 
 app.add_middleware(
     CORSMiddleware,
