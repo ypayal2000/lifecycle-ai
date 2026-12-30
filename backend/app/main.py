@@ -12,6 +12,9 @@ from app.api.v1.employees import router as employees_router
 from app.api.v1.onboarding import router as onboarding_router
 from app.api.v1.internal import router as internal_router
 
+from app.api.v1.auth import router as auth_router
+from app.api.v1.approvals import router as approvals_router
+
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -37,6 +40,16 @@ app.include_router(
 
 app.include_router(
     internal_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    auth_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    approvals_router,
     prefix="/api/v1",
 )
 

@@ -13,7 +13,7 @@ from sqlalchemy import (
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database import Base
-
+from app.schemas.employee import EmployeeCreate, EmployeeResponse
 
 class OnboardingStatus(str, enum.Enum):
 
@@ -101,3 +101,12 @@ class OnboardingRequest(Base):
     employee: Mapped["Employee"] = relationship(
         back_populates="onboarding_request",
     )
+
+class EmployeeOnboardingCreate(EmployeeCreate):
+    manager_email: EmailStr
+
+
+class EmployeeOnboardingResponse(BaseModel):
+
+    employee: "EmployeeResponse"
+    onboarding: OnboardingResponse

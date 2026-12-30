@@ -11,6 +11,13 @@ from app.schemas.employee import (
     EmployeeListResponse,
 )
 from app.services import employee_service
+from app.api.dependencies import require_roles
+from app.models.user import UserRole
+from app.schemas.onboarding import (
+    EmployeeOnboardingCreate,
+    EmployeeOnboardingResponse,
+)
+from app.services import onboarding_service
 
 
 router = APIRouter(
@@ -18,15 +25,31 @@ router = APIRouter(
     tags=["Employees"],
 )
 
+@router.post(
+    "/onboard",
+    response_model=EmployeeOnboardingResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+def create_employee_with_onboarding(
+    payload: EmployeeOnboardingCreate,
+    db: Session = Depends(get_db),
+    current_user=Depends(require_roles(UserRole.HR_ADMIN)),
+):
+    return onboarding_service.create_employee_onboarding(
+        db,
+        payload.model_dump(),
+    )
 
 @router.post(
     "",
     response_model=EmployeeResponse,
     status_code=status.HTTP_201_CREATED,
 )
+
 def create_employee(
     payload: EmployeeCreate,
     db: Session = Depends(get_db),
+    current_user=Depends(require_roles(UserRole.HR_ADMIN)),
 ):
 
     return employee_service.create_employee(

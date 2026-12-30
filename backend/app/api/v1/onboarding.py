@@ -8,7 +8,8 @@ from app.schemas.onboarding import (
     OnboardingResponse,
 )
 from app.services import onboarding_service
-
+from app.api.dependencies import require_roles
+from app.models.user import UserRole
 
 router = APIRouter(
     prefix="/onboarding",
@@ -21,9 +22,11 @@ router = APIRouter(
     response_model=OnboardingResponse,
     status_code=status.HTTP_201_CREATED,
 )
+
 def create_onboarding_request(
     payload: OnboardingCreate,
     db: Session = Depends(get_db),
+    current_user=Depends(require_roles(UserRole.HR_ADMIN)),
 ):
 
     return onboarding_service.create_onboarding(
