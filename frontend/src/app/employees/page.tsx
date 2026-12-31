@@ -44,9 +44,20 @@ interface EmployeeListResponse {
   page_size: number;
 }
 
+interface OnboardingListResponse {
+  items: {
+    employee_id: number;
+    status: string;
+  }[];
+  total: number;
+  page: number;
+  page_size: number;
+}
+
 function EmployeesContent() {
   const [employees, setEmployees] = useState<Employee[]>([]);
   const [departments, setDepartments] = useState<Department[]>([]);
+  const [onboardingStatuses, setOnboardingStatuses] = useState<OnboardingListResponse["items"]>([]);
   const [total, setTotal] = useState(0);
   const [search, setSearch] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("all");
@@ -55,11 +66,14 @@ function EmployeesContent() {
 
   const loadData = useCallback(async () => {
     try {
-      const [employeeResponse, departmentResponse] = await Promise.all([
+      const [employeeResponse, departmentResponse, onboardingResponse] = await Promise.all([
         api.get<EmployeeListResponse>("/employees", {
           params: { page: 1, page_size: 100 },
         }),
         api.get<{ items: Department[] }>("/departments", {
+          params: { page: 1, page_size: 100 },
+        }),
+        api.get<OnboardingListResponse>("/onboarding/requests", {
           params: { page: 1, page_size: 100 },
         }),
       ]);
@@ -68,6 +82,7 @@ function EmployeesContent() {
       setEmployees(employeeResponse.data.items);
       setTotal(employeeResponse.data.total);
       setDepartments(departmentResponse.data.items);
+      setOnboardingStatuses(onboardingResponse.data.items);
     } catch (error) {
       const axiosError = error as AxiosError<{ detail?: string }>;
       setError(
@@ -89,13 +104,17 @@ function EmployeesContent() {
       api.get<{ items: Department[] }>("/departments", {
         params: { page: 1, page_size: 100 },
       }),
+      api.get<OnboardingListResponse>("/onboarding/requests", {
+        params: { page: 1, page_size: 100 },
+      }),
     ])
-      .then(([employeeResponse, departmentResponse]) => {
+      .then(([employeeResponse, departmentResponse, onboardingResponse]) => {
         if (!active) return;
         setError("");
         setEmployees(employeeResponse.data.items);
         setTotal(employeeResponse.data.total);
         setDepartments(departmentResponse.data.items);
+        setOnboardingStatuses(onboardingResponse.data.items);
       })
       .catch((requestError) => {
         if (!active) return;
@@ -137,6 +156,9 @@ function EmployeesContent() {
   const departmentName = (departmentId: number) =>
     departments.find((department) => department.id === departmentId)?.name ||
     `Department ${departmentId}`;
+  const onboardingStatusByEmployee = new Map(
+    onboardingStatuses.map((request) => [request.employee_id, request.status])
+  );
 
   return (
     <main className="min-h-screen bg-[#f6f8fc] p-5 text-slate-800 md:p-9">
@@ -249,7 +271,7 @@ function EmployeesContent() {
           )}
 
           <div className="mt-5 overflow-x-auto">
-            <table className="w-full min-w-[850px] text-left">
+              <table className="w-full min-w-[980px] text-left">
               <thead>
                 <tr className="border-b border-slate-200 text-xs text-slate-500">
                   <th className="px-3 py-4 font-semibold">Employee</th>
@@ -258,19 +280,20 @@ function EmployeesContent() {
                   <th className="px-3 py-4 font-semibold">Designation</th>
                   <th className="px-3 py-4 font-semibold">Joining date</th>
                   <th className="px-3 py-4 font-semibold">Status</th>
+                  <th className="px-3 py-4 font-semibold">Onboarding</th>
                 </tr>
               </thead>
 
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="px-3 py-12 text-center text-sm text-slate-500">
+                    <td colSpan={7} className="px-3 py-12 text-center text-sm text-slate-500">
                       Loading employees...
                     </td>
                   </tr>
                 ) : filteredEmployees.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-3 py-12 text-center text-sm text-slate-500">
+                    <td colSpan={7} className="px-3 py-12 text-center text-sm text-slate-500">
                       No employees found.
                     </td>
                   </tr>
@@ -303,6 +326,11 @@ function EmployeesContent() {
                       <td className="px-3 py-4">
                         <span className="rounded-md bg-blue-50 px-2 py-1 text-xs font-semibold text-blue-700">
                           {employee.status.replaceAll("_", " ")}
+                        </span>
+                      </td>
+                      <td className="px-3 py-4">
+                        <span className="rounded-md bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-700">
+                          {onboardingStatusByEmployee.get(employee.id)?.replaceAll("_", " ") || "Not started"}
                         </span>
                       </td>
                     </tr>

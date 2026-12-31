@@ -123,3 +123,28 @@ def it_admin_headers(client, db_session):
     return {
         "Authorization": f"Bearer {response.json()['access_token']}"
     }
+
+
+@pytest.fixture
+def manager_headers(client, db_session):
+    user = User(
+        email="manager-test@company.com",
+        password_hash=hash_password("ManagerTestPassword123"),
+        role=UserRole.MANAGER,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "manager-test@company.com",
+            "password": "ManagerTestPassword123",
+        },
+    )
+    assert response.status_code == 200
+
+    return {
+        "Authorization": f"Bearer {response.json()['access_token']}"
+    }

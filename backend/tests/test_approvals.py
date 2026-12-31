@@ -2,6 +2,8 @@
 from app.core.config import settings
 from app.core.security import hash_password
 from app.models.user import User, UserRole
+from app.models.employee import Employee, EmployeeStatus
+from app.models.onboarding import OnboardingRequest, OnboardingStatus
 
 # from tests.conftest import TestingSessionLocal
 
@@ -152,6 +154,11 @@ def test_manager_can_approve_assigned_request(
 
     assert response.status_code == 200
     assert response.json()["decision"] == "APPROVED"
+    db_session.expire_all()
+    onboarding = db_session.get(OnboardingRequest, onboarding_id)
+    employee = db_session.get(Employee, onboarding.employee_id)
+    assert onboarding.status == OnboardingStatus.APPROVED
+    assert employee.status == EmployeeStatus.PENDING_ONBOARDING
 
 
 def test_manager_can_reject_with_reason(
@@ -184,6 +191,11 @@ def test_manager_can_reject_with_reason(
 
     assert response.status_code == 200
     assert response.json()["decision"] == "REJECTED"
+    db_session.expire_all()
+    onboarding = db_session.get(OnboardingRequest, onboarding_id)
+    employee = db_session.get(Employee, onboarding.employee_id)
+    assert onboarding.status == OnboardingStatus.REJECTED
+    assert employee.status == EmployeeStatus.INACTIVE
 
 
 def test_rejection_requires_reason(

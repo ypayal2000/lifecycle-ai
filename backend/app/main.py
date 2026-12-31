@@ -16,6 +16,7 @@ from app.api.v1.auth import router as auth_router
 from app.api.v1.approvals import router as approvals_router
 from app.api.v1.it_access import router as it_access_router
 from app.api.v1.dashboard import router as dashboard_router
+from app.api.v1.workflows import router as workflows_router
 
 
 app = FastAPI(
@@ -62,6 +63,11 @@ app.include_router(
 
 app.include_router(
     dashboard_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    workflows_router,
     prefix="/api/v1",
 )
 

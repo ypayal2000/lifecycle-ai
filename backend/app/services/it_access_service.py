@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session, selectinload
 from pydantic import ValidationError
 
 from app.models.employee import Employee, EmployeeStatus
-from app.models.onboarding import OnboardingRequest
+from app.models.employee_lifecycle_event import EmployeeLifecycleEvent
+from app.models.onboarding import OnboardingRequest, OnboardingStatus
 from app.models.it_access_request import (
     ITAccessRequest,
     ITAccessRequestStatus,
@@ -282,6 +283,28 @@ def review_it_access_item(
                 access_request.status = ITAccessRequestStatus.APPROVED
             else:
                 access_request.status = ITAccessRequestStatus.REJECTED
+
+                if access_request.request_type == ITAccessRequestType.ONBOARDING:
+                    onboarding = db.get(OnboardingRequest, access_request.onboarding_id)
+                    employee = db.get(Employee, access_request.employee_id)
+                    if onboarding:
+                        onboarding.status = OnboardingStatus.FAILED
+                        onboarding.rejection_reason = (
+                            "All requested IT access items were rejected"
+                        )
+                    if employee:
+                        employee.status = EmployeeStatus.INACTIVE
+                        db.add(
+                            EmployeeLifecycleEvent(
+                                employee_id=employee.id,
+                                event_type="ONBOARDING_FAILED",
+                                description="All requested IT access items were rejected",
+                                event_metadata={
+                                    "onboarding_id": access_request.onboarding_id,
+                                    "it_access_request_id": access_request.id,
+                                },
+                            )
+                        )
         else:
             access_request.status = ITAccessRequestStatus.UNDER_REVIEW
 
@@ -400,6 +423,14 @@ def update_provisioning_status(
 
         access_request.status = ITAccessRequestStatus.IN_PROGRESS
 
+        if (
+            access_request.request_type == ITAccessRequestType.ONBOARDING
+            and access_request.onboarding_id is not None
+        ):
+            onboarding = db.get(OnboardingRequest, access_request.onboarding_id)
+            if onboarding and onboarding.status == OnboardingStatus.APPROVED:
+                onboarding.status = OnboardingStatus.IN_PROGRESS
+
         all_items = db.scalars(
             select(ITAccessItem).where(
                 ITAccessItem.access_request_id == access_request_id
@@ -415,6 +446,32 @@ def update_provisioning_status(
         ):
             access_request.status = ITAccessRequestStatus.COMPLETED
             access_request.completed_at = now
+
+            if (
+                access_request.request_type == ITAccessRequestType.ONBOARDING
+                and access_request.onboarding_id is not None
+            ):
+                onboarding = db.get(
+                    OnboardingRequest,
+                    access_request.onboarding_id,
+                )
+                employee = db.get(Employee, access_request.employee_id)
+                if onboarding:
+                    onboarding.status = OnboardingStatus.COMPLETED
+                    onboarding.completed_at = now
+                if employee:
+                    employee.status = EmployeeStatus.ACTIVE
+                    db.add(
+                        EmployeeLifecycleEvent(
+                            employee_id=employee.id,
+                            event_type="ONBOARDING_COMPLETED",
+                            description="Onboarding completed after IT access processing",
+                            event_metadata={
+                                "onboarding_id": access_request.onboarding_id,
+                                "it_access_request_id": access_request.id,
+                            },
+                        )
+                    )
 
         elif any(
             existing_item.status == ITAccessItemStatus.FAILED

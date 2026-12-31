@@ -40,3 +40,24 @@ class EmployeeOnboardingResponse(BaseModel):
 
     employee: EmployeeResponse
     onboarding: OnboardingResponse
+
+
+class OnboardingListItem(BaseModel):
+    id: int
+    employee_id: int
+    employee_code: str
+    employee_name: str
+    employee_email: EmailStr
+    designation: str
+    department_id: int
+    manager_email: EmailStr
+    status: OnboardingStatus
+    requested_at: datetime
+    updated_at: datetime
+
+
+class OnboardingListResponse(BaseModel):
+    items: list[OnboardingListItem]
+    total: int
+    page: int
+    page_size: int

@@ -33,7 +33,7 @@ class ITAccessRequestResponse(BaseModel):
 
     id: int
     employee_id: int
-    onboarding_id: int
+    onboarding_id: int | None
     status: ITAccessRequestStatus
     requested_by_user_id: int | None
     reviewed_by_user_id: int | None

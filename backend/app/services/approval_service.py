@@ -14,7 +14,7 @@ from app.models.onboarding_approval import (
     OnboardingApproval,
     ApprovalDecision,
 )
-from app.models.employee import Employee
+from app.models.employee import Employee, EmployeeStatus
 from app.models.employee_lifecycle_event import EmployeeLifecycleEvent
 from app.models.outbox_event import OutboxEvent
 from app.models.user import User, UserRole
@@ -131,6 +131,7 @@ def decide_onboarding(
 
             onboarding.status = OnboardingStatus.REJECTED
             onboarding.rejection_reason = comments.strip()
+            employee.status = EmployeeStatus.INACTIVE
 
             event_type = "employee.onboarding.rejected.v1"
 

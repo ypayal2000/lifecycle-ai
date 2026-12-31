@@ -91,6 +91,35 @@ def test_onboarding_employee_not_found(client, hr_admin_headers):
     assert response.status_code == 404
 
 
+def test_hr_can_list_onboarding_requests(client, hr_admin_headers):
+    department_id = create_department(client)
+    employee_id = create_employee(client, department_id, hr_admin_headers)
+    created = client.post(
+        "/api/v1/onboarding/requests",
+        json={
+            "employee_id": employee_id,
+            "manager_email": "manager@example.com",
+        },
+        headers=hr_admin_headers,
+    )
+    assert created.status_code == 201
+
+    response = client.get(
+        "/api/v1/onboarding/requests?page=1&page_size=10",
+        headers=hr_admin_headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json()["total"] == 1
+    assert response.json()["items"][0]["employee_id"] == employee_id
+
+
+def test_onboarding_list_rejects_unauthenticated_request(client):
+    response = client.get("/api/v1/onboarding/requests")
+
+    assert response.status_code in (401, 403)
+
+
 def test_internal_api_requires_authentication(client):
 
     response = client.post(
