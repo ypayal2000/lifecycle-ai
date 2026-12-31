@@ -19,7 +19,7 @@ def create_department(client):
     return response.json()["id"]
 
 
-def create_employee(client, department_id, code, email):
+def create_employee(client, department_id, code, email, headers):
 
     response = client.post(
         "/api/v1/employees",
@@ -32,6 +32,7 @@ def create_employee(client, department_id, code, email):
             "department_id": department_id,
             "joining_date": "2027-01-05",
         },
+        headers=headers,
     )
 
     assert response.status_code == 201
@@ -55,7 +56,7 @@ def create_manager(db, email, employee_id):
     return user.id
 
 
-def prepare_approval(client, db, manager_email):
+def prepare_approval(client, db, manager_email, headers):
 
     department_id = create_department(client)
 
@@ -64,6 +65,7 @@ def prepare_approval(client, db, manager_email):
         department_id,
         "EMP2001",
         "employee@example.com",
+        headers,
     )
 
     manager_employee_id = create_employee(
@@ -71,6 +73,7 @@ def prepare_approval(client, db, manager_email):
         department_id,
         "EMP2002",
         manager_email,
+        headers,
     )
 
     create_manager(
@@ -85,6 +88,7 @@ def prepare_approval(client, db, manager_email):
             "employee_id": employee_id,
             "manager_email": manager_email,
         },
+        headers=headers,
     )
 
     assert onboarding.status_code == 201
@@ -118,11 +122,20 @@ def manager_token(client, email):
     return response.json()["access_token"]
 
 
-def test_manager_can_approve_assigned_request(client, db_session):
+def test_manager_can_approve_assigned_request(
+    client,
+    db_session,
+    hr_admin_headers,
+):
 
     email = "manager@example.com"
 
-    onboarding_id = prepare_approval(client, db_session, email)
+    onboarding_id = prepare_approval(
+        client,
+        db_session,
+        email,
+        hr_admin_headers,
+    )
 
     token = manager_token(client, email)
 
@@ -141,11 +154,20 @@ def test_manager_can_approve_assigned_request(client, db_session):
     assert response.json()["decision"] == "APPROVED"
 
 
-def test_manager_can_reject_with_reason(client, db_session):
+def test_manager_can_reject_with_reason(
+    client,
+    db_session,
+    hr_admin_headers,
+):
 
     email = "reject-manager@example.com"
 
-    onboarding_id = prepare_approval(client, db_session, email)
+    onboarding_id = prepare_approval(
+        client,
+        db_session,
+        email,
+        hr_admin_headers,
+    )
 
     token = manager_token(client, email)
 
@@ -164,11 +186,20 @@ def test_manager_can_reject_with_reason(client, db_session):
     assert response.json()["decision"] == "REJECTED"
 
 
-def test_rejection_requires_reason(client, db_session):
+def test_rejection_requires_reason(
+    client,
+    db_session,
+    hr_admin_headers,
+):
 
     email = "reason-manager@example.com"
 
-    onboarding_id = prepare_approval(client, db_session, email)
+    onboarding_id = prepare_approval(
+        client,
+        db_session,
+        email,
+        hr_admin_headers,
+    )
 
     token = manager_token(client, email)
 
@@ -186,12 +217,17 @@ def test_rejection_requires_reason(client, db_session):
     assert response.status_code == 422
 
 
-def test_manager_cannot_approve_another_managers_request(client, db_session):
+def test_manager_cannot_approve_another_managers_request(
+    client,
+    db_session,
+    hr_admin_headers,
+):
 
     onboarding_id = prepare_approval(
         client,
         db_session,
         "assigned-manager@example.com",
+        hr_admin_headers,
     )
 
     other_department_id = create_department_for_other_manager(client)
@@ -201,6 +237,7 @@ def test_manager_cannot_approve_another_managers_request(client, db_session):
         other_department_id,
         "EMP2003",
         "other-manager@example.com",
+        hr_admin_headers,
     )
 
     create_manager(

@@ -14,6 +14,8 @@ from app.api.v1.internal import router as internal_router
 
 from app.api.v1.auth import router as auth_router
 from app.api.v1.approvals import router as approvals_router
+from app.api.v1.it_access import router as it_access_router
+from app.api.v1.dashboard import router as dashboard_router
 
 
 app = FastAPI(
@@ -50,6 +52,16 @@ app.include_router(
 
 app.include_router(
     approvals_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    it_access_router,
+    prefix="/api/v1",
+)
+
+app.include_router(
+    dashboard_router,
     prefix="/api/v1",
 )
 

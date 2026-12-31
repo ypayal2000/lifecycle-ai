@@ -54,3 +54,25 @@ async def generate_response(prompt: str):
         data = response.json()
 
     return data.get("response", "")
+
+
+async def generate_json_response(
+    prompt: str,
+    response_schema: dict | None = None,
+) -> str:
+    url = f"{settings.OLLAMA_BASE_URL}/api/generate"
+
+    payload = {
+        "model": settings.OLLAMA_MODEL,
+        "prompt": prompt,
+        "format": response_schema or "json",
+        "stream": False,
+        "options": {"temperature": 0},
+    }
+
+    async with httpx.AsyncClient(timeout=120.0) as client:
+        response = await client.post(url, json=payload)
+        response.raise_for_status()
+        data = response.json()
+
+    return data.get("response", "")

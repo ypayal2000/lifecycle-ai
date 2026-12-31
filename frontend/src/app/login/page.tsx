@@ -1,22 +1,33 @@
 
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { AxiosError } from "axios";
 import { useAuth } from "@/context/AuthContext";
-import { Activity, LockKeyhole, Mail, ArrowRight } from "lucide-react";
-import { useEffect } from "react";
-
+import {
+  Activity,
+  LockKeyhole,
+  Mail,
+  ArrowRight,
+} from "lucide-react";
 
 export default function LoginPage() {
   const router = useRouter();
+
   const { login, isAuthenticated, isLoading } = useAuth();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+
+  // Always execute hooks before conditional returns.
+  useEffect(() => {
+    if (!isLoading && isAuthenticated) {
+      router.replace("/");
+    }
+  }, [isAuthenticated, isLoading, router]);
 
   async function handleLogin(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -28,10 +39,10 @@ export default function LoginPage() {
       await login(email, password);
       router.replace("/");
     } catch (err) {
-      const error = err as AxiosError<{ detail?: string }>;
+      const axiosError = err as AxiosError<{ detail?: string }>;
 
       setError(
-        error.response?.data?.detail ||
+        axiosError.response?.data?.detail ||
           "Unable to connect to the server. Please try again."
       );
     } finally {
@@ -39,30 +50,23 @@ export default function LoginPage() {
     }
   }
 
-  if (isLoading) {
+  if (isLoading || isAuthenticated) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-slate-50">
-        <p className="text-sm text-slate-500">Checking session...</p>
+        <p className="text-sm text-slate-500">
+          {isLoading ? "Checking session..." : "Redirecting..."}
+        </p>
       </main>
     );
   }
 
-  useEffect(() => {
-    if (isAuthenticated) {
-      router.replace("/");
-    }
-  }, [isAuthenticated, router]);
-
-  if (isAuthenticated) {
-    return null;
-  }
-
-
   return (
-    <main className="min-h-screen bg-slate-50 flex items-center justify-center px-5">
-      <div className="w-full max-w-md bg-white border border-slate-200 rounded-2xl shadow-xl p-9">
-        <div className="flex items-center gap-3 mb-10">
-          <div className="bg-blue-600 rounded-xl p-3 text-white">
+    <main className="flex min-h-screen items-center justify-center bg-slate-50 px-5">
+      <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-9 shadow-xl">
+
+        {/* Branding */}
+        <div className="mb-10 flex items-center gap-3">
+          <div className="rounded-xl bg-blue-600 p-3 text-white">
             <Activity size={27} />
           </div>
 
@@ -70,25 +74,30 @@ export default function LoginPage() {
             <h1 className="text-2xl font-bold text-slate-900">
               LifeCycle AI
             </h1>
+
             <p className="text-xs tracking-widest text-slate-500">
               EMPLOYEE OPERATIONS
             </p>
           </div>
         </div>
 
+        {/* Welcome */}
         <div className="mb-8">
           <h2 className="text-3xl font-bold text-slate-900">
             Welcome back
           </h2>
 
-          <p className="text-slate-500 mt-2">
+          <p className="mt-2 text-slate-500">
             Sign in to manage your employee operations.
           </p>
         </div>
 
+        {/* Login form */}
         <form onSubmit={handleLogin} className="space-y-5">
+
+          {/* Email */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-slate-700">
               Work email
             </label>
 
@@ -104,13 +113,14 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="name@company.com"
-                className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-300 py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
 
+          {/* Password */}
           <div>
-            <label className="block text-sm font-medium text-slate-700 mb-2">
+            <label className="mb-2 block text-sm font-medium text-slate-700">
               Password
             </label>
 
@@ -126,28 +136,31 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
-                className="w-full pl-10 pr-4 py-3 border border-slate-300 rounded-lg outline-none focus:ring-2 focus:ring-blue-500"
+                className="w-full rounded-lg border border-slate-300 py-3 pl-10 pr-4 outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
 
+          {/* Error */}
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 p-3 rounded-lg text-sm">
+            <div className="rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-700">
               {error}
             </div>
           )}
 
+          {/* Submit */}
           <button
             type="submit"
             disabled={loading}
-            className="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-60 text-white font-semibold py-3 rounded-lg flex items-center justify-center gap-2 transition"
+            className="flex w-full items-center justify-center gap-2 rounded-lg bg-blue-600 py-3 font-semibold text-white transition hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
             {loading ? "Signing in..." : "Sign in"}
+
             {!loading && <ArrowRight size={18} />}
           </button>
         </form>
 
-        <p className="text-center text-xs text-slate-400 mt-8">
+        <p className="mt-8 text-center text-xs text-slate-400">
           Secure employee operations powered by LifeCycle AI
         </p>
       </div>

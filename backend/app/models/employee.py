@@ -120,3 +120,8 @@ class Employee(Base):
         back_populates="employee",
         uselist=False,
     )
+
+    it_access_requests: Mapped[list["ITAccessRequest"]] = relationship(
+        "ITAccessRequest",
+        back_populates="employee",
+    )

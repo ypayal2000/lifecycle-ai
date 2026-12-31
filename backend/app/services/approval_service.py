@@ -18,7 +18,7 @@ from app.models.employee import Employee
 from app.models.employee_lifecycle_event import EmployeeLifecycleEvent
 from app.models.outbox_event import OutboxEvent
 from app.models.user import User, UserRole
-
+from app.services.it_access_service import create_it_access_request
 
 def decide_onboarding(
     db: Session,
@@ -117,6 +117,13 @@ def decide_onboarding(
 
             onboarding.status = OnboardingStatus.APPROVED
             onboarding.approved_at = now
+
+            # Automatically create IT access request.
+            create_it_access_request(
+                db=db,
+                onboarding_id=onboarding.id,
+                requested_by_user_id=current_user.id,
+            )
 
             event_type = "employee.onboarding.approved.v1"
 

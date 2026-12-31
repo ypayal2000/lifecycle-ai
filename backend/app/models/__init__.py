@@ -1,3 +1,4 @@
+
 from app.models.department import Department
 from app.models.employee import Employee, EmployeeStatus
 from app.models.employee_lifecycle_event import EmployeeLifecycleEvent
@@ -9,6 +10,20 @@ from app.models.onboarding_approval import (
     OnboardingApproval,
     ApprovalDecision,
 )
+
+from app.models.it_access_request import (
+    ITAccessRequest,
+    ITAccessRequestStatus,
+    ITAccessRequestType,
+)
+
+from app.models.it_access_item import (
+    ITAccessItem,
+    ITApplication,
+    ITAccessItemStatus,
+)
+
+from app.models.it_access_audit import ITAccessAudit
 
 __all__ = [
     "Department",
@@ -23,4 +38,11 @@ __all__ = [
     "UserRole",
     "OnboardingApproval",
     "ApprovalDecision",
+    "ITAccessRequest",
+    "ITAccessRequestStatus",
+    "ITAccessItem",
+    "ITApplication",
+    "ITAccessItemStatus",
+    "ITAccessAudit",
+    "ITAccessRequestType",
 ]

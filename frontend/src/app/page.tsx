@@ -26,6 +26,7 @@ import {
 import ProtectedRoute from "@/components/ProtectedRoute";
 import { useAuth } from "@/context/AuthContext";
 import type { UserRole } from "@/context/AuthContext";
+import Link from "next/link";
 
 const navigationByRole: Record<
   UserRole,
@@ -690,10 +691,13 @@ function DashboardContent() {
               </p>
             </div>
 
-            <button className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-blue-200 hover:bg-blue-700">
+            <Link
+              href="/employees/new"
+              className="flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-5 py-3 text-sm font-semibold text-white shadow-md shadow-blue-200 hover:bg-blue-700"
+            >
               <UserPlus size={17} />
               Add Employee
-            </button>
+            </Link>
           </div>
 
           {/* Stats */}

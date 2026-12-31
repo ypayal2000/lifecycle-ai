@@ -9,6 +9,8 @@ from sqlalchemy.pool import StaticPool
 from app.core.database import Base, get_db
 from app.main import app
 from app import models
+from app.core.security import hash_password
+from app.models.user import User, UserRole
 
 
 TEST_DATABASE_URL = "sqlite://"
@@ -71,3 +73,53 @@ def db_session(client):
         yield db
     finally:
         db.close()
+
+
+@pytest.fixture
+def hr_admin_headers(client, db_session):
+    user = User(
+        email="hr-test@company.com",
+        password_hash=hash_password("HrTestPassword123"),
+        role=UserRole.HR_ADMIN,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "hr-test@company.com",
+            "password": "HrTestPassword123",
+        },
+    )
+    assert response.status_code == 200
+
+    return {
+        "Authorization": f"Bearer {response.json()['access_token']}"
+    }
+
+
+@pytest.fixture
+def it_admin_headers(client, db_session):
+    user = User(
+        email="it-test@company.com",
+        password_hash=hash_password("ItTestPassword123"),
+        role=UserRole.IT_ADMIN,
+        is_active=True,
+    )
+    db_session.add(user)
+    db_session.commit()
+
+    response = client.post(
+        "/api/v1/auth/login",
+        json={
+            "email": "it-test@company.com",
+            "password": "ItTestPassword123",
+        },
+    )
+    assert response.status_code == 200
+
+    return {
+        "Authorization": f"Bearer {response.json()['access_token']}"
+    }

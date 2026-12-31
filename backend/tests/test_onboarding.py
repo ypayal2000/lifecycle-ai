@@ -15,7 +15,7 @@ def create_department(client):
     return response.json()["id"]
 
 
-def create_employee(client, department_id):
+def create_employee(client, department_id, headers):
 
     response = client.post(
         "/api/v1/employees",
@@ -28,15 +28,16 @@ def create_employee(client, department_id):
             "department_id": department_id,
             "joining_date": "2027-01-05",
         },
+        headers=headers,
     )
 
     return response.json()["id"]
 
 
-def test_create_onboarding_request(client):
+def test_create_onboarding_request(client, hr_admin_headers):
 
     department_id = create_department(client)
-    employee_id = create_employee(client, department_id)
+    employee_id = create_employee(client, department_id, hr_admin_headers)
 
     response = client.post(
         "/api/v1/onboarding/requests",
@@ -44,30 +45,39 @@ def test_create_onboarding_request(client):
             "employee_id": employee_id,
             "manager_email": "manager@example.com",
         },
+        headers=hr_admin_headers,
     )
 
     assert response.status_code == 201
     assert response.json()["status"] == "REQUESTED"
 
 
-def test_duplicate_onboarding_request(client):
+def test_duplicate_onboarding_request(client, hr_admin_headers):
 
     department_id = create_department(client)
-    employee_id = create_employee(client, department_id)
+    employee_id = create_employee(client, department_id, hr_admin_headers)
 
     payload = {
         "employee_id": employee_id,
         "manager_email": "manager@example.com",
     }
 
-    first = client.post("/api/v1/onboarding/requests", json=payload)
-    second = client.post("/api/v1/onboarding/requests", json=payload)
+    first = client.post(
+        "/api/v1/onboarding/requests",
+        json=payload,
+        headers=hr_admin_headers,
+    )
+    second = client.post(
+        "/api/v1/onboarding/requests",
+        json=payload,
+        headers=hr_admin_headers,
+    )
 
     assert first.status_code == 201
     assert second.status_code == 409
 
 
-def test_onboarding_employee_not_found(client):
+def test_onboarding_employee_not_found(client, hr_admin_headers):
 
     response = client.post(
         "/api/v1/onboarding/requests",
@@ -75,6 +85,7 @@ def test_onboarding_employee_not_found(client):
             "employee_id": 99999,
             "manager_email": "manager@example.com",
         },
+        headers=hr_admin_headers,
     )
 
     assert response.status_code == 404
@@ -101,10 +112,10 @@ def test_internal_api_rejects_invalid_key(client):
     assert response.status_code == 401
 
 
-def test_outbox_claim_and_acknowledge(client):
+def test_outbox_claim_and_acknowledge(client, hr_admin_headers):
 
     department_id = create_department(client)
-    employee_id = create_employee(client, department_id)
+    employee_id = create_employee(client, department_id, hr_admin_headers)
 
     client.post(
         "/api/v1/onboarding/requests",
@@ -112,6 +123,7 @@ def test_outbox_claim_and_acknowledge(client):
             "employee_id": employee_id,
             "manager_email": "manager@example.com",
         },
+        headers=hr_admin_headers,
     )
 
     headers = {

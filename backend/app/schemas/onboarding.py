@@ -4,6 +4,7 @@ from datetime import datetime
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
 from app.models.onboarding import OnboardingStatus
+from app.schemas.employee import EmployeeCreate, EmployeeResponse
 
 
 class OnboardingCreate(BaseModel):
@@ -28,3 +29,14 @@ class OnboardingResponse(BaseModel):
     completed_at: datetime | None
     created_at: datetime
     updated_at: datetime
+
+
+class EmployeeOnboardingCreate(EmployeeCreate):
+
+    manager_email: EmailStr
+
+
+class EmployeeOnboardingResponse(BaseModel):
+
+    employee: EmployeeResponse
+    onboarding: OnboardingResponse
